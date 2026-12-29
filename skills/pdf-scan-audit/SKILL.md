@@ -32,6 +32,7 @@ echo "WORKDIR=$WORKDIR"
 ```
 - 모든 중간 산출물(JSON 결과와 PNG)은 이 디렉토리에 저장
 - 작업 디렉토리(사용자 cwd)에는 **아무것도 남기지 않음**
+- PDF가 여러 개면 PDF마다 `WORKDIR`을 따로 만든다. JSON과 PNG의 이름이 PDF와 상관없이 같아서, 한 디렉토리에 두면 앞의 결과를 덮어쓴다
 
 ### 4. 메타 검사 (`inspect_meta.py`)
 ```bash
@@ -58,13 +59,18 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/pdf-scan-audit/scripts/pagenum_check.py "$P
 ```
 - 헤더/푸터 영역(상하단 10%)에서 숫자만 있는 줄을 페이지번호 후보로 추출
 - 동적 추적으로 가장 그럴듯한 시퀀스 선택
-- 갭이 크거나(>50) 음수이면 **OCR 오인식**으로 자동 분류
-- 갭이 1~5 정도면 진짜 누락 후보로 보고
+- 갭 차이(번호 차이 - PDF 페이지 차이)가 1~50이면 누락 후보, -5~-1이면 중복 후보로 `real_missing_gaps`에 보고
+- 그 밖의 갭은 **OCR 오인식**으로 자동 분류. 다만 양쪽에서 번호가 길게 이어지면 누락이나 중복 후보로 보고
+- 번호가 1쪽부터 다시 시작하면 앞부분과 본문의 번호가 따로인 책으로 보고 `numbering_restarts`에 기록
+- 번호가 이어지는데 사이에 번호 없는 페이지가 더 있으면 화보나 간지로 보고 `unnumbered_pages`에 기록
+- 펼친 면 스캔(PDF 한 페이지에 책 두 쪽)이면 `book_pages_per_pdf_page`가 2이고, 번호는 왼쪽 쪽번호 기준. 이때 `offset_mode`는 비어 있음. 앞부분만 낱장인 책은 앞부분이 중복 후보로 나올 수 있음
+- 이웃한 두 장의 순서가 바뀐 것은 갭으로 나오지 않는다. `chains_sample`에서 `no-pagenum-detected`인 구간을 눈으로 확인
 
 ### 7. 의심 페이지 시각 검증 (`extract_pages.py`)
 다음 페이지를 PNG로 추출:
 - 회전 의심 페이지 전부
-- 페이지번호 갭이 진짜 누락 후보(1~5)인 구간 양옆
+- 페이지번호 갭이 누락이나 중복 후보(`real_missing_gaps`)인 구간 양옆
+- `numbering_restarts`와 `unnumbered_pages` 구간의 양옆과 그 사이(두 번 스캔한 것이 아닌지 확인)
 - 첫 5페이지 + 마지막 3페이지(표지/색인 확인)
 - 빈 페이지 의심 전부
 

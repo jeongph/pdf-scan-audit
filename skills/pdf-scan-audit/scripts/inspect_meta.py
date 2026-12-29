@@ -35,14 +35,22 @@ def inspect(path):
                 info = doc.extract_image(xref)
                 iw = info.get("width", 0)
                 ih = info.get("height", 0)
-                imgs_info.append((iw, ih, info.get("ext")))
+                placed = page.get_image_rects(img, transform=True)
+                matrix = placed[0][1] if placed else None  # 페이지에 그리지 않은 이미지는 위치가 없다
+                imgs_info.append((iw, ih, info.get("ext"), matrix))
             except Exception:
                 pass
 
+        main_img = None
         dpi_x = dpi_y = None
         if imgs_info:
             has_image_count += 1
-            iw, ih, _ = max(imgs_info, key=lambda x: x[0] * x[1])
+            drawn = [x for x in imgs_info if x[3] is not None]
+            main_img = max(drawn or imgs_info, key=lambda x: x[0] * x[1])
+            iw, ih, _, m = main_img
+            # w, h는 /Rotate를 반영한 크기이므로, 이미지의 가로가 화면에서 세로로 놓이면 이미지도 바꿔 맞춘다
+            if m is not None and (abs(m.b) > abs(m.a)) != (rot in (90, 270)):
+                iw, ih = ih, iw
             dpi_x = round(iw / (w / 72), 1) if w else None
             dpi_y = round(ih / (h / 72), 1) if h else None
             if dpi_x:
@@ -65,7 +73,7 @@ def inspect(path):
             "orient": orientation,
             "rot": rot,
             "n_images": len(imgs_info),
-            "main_img": f"{imgs_info[0][0]}x{imgs_info[0][1]}" if imgs_info else None,
+            "main_img": f"{main_img[0]}x{main_img[1]}" if main_img else None,
             "dpi_x": dpi_x,
             "dpi_y": dpi_y,
             "text_len": text_len,
@@ -129,7 +137,7 @@ def main():
     out = {}
     for p in sys.argv[1:]:
         s, rows = inspect(p)
-        out[os.path.basename(p)] = {"summary": s, "rows": rows}
+        out[p] = {"summary": s, "rows": rows}
     json.dump(out, sys.stdout, ensure_ascii=False, indent=2)
 
 

@@ -48,6 +48,7 @@ def main():
     saved = []
     for p in pages:
         if p < 1 or p > n:
+            print(f"warning: page {p} is out of range (1-{n})", file=sys.stderr)
             continue
         page = doc[p - 1]
         rect = page.rect
@@ -68,6 +69,8 @@ def main():
             saved.extend([ot, ob])
     doc.close()
 
+    if not saved:
+        sys.exit(f"no pages extracted: --pages '{args.pages}'")
     for s in saved:
         print(s)
 

@@ -17,6 +17,7 @@ def orientation_hint(page):
             for line in block.get("lines", []):
                 bbox = line.get("bbox")
                 if bbox:
+                    bbox = fitz.Rect(bbox) * page.rotation_matrix  # 화면에 보이는 방향으로 바꾼다
                     w = bbox[2] - bbox[0]
                     h = bbox[3] - bbox[1]
                     widths += w
@@ -44,6 +45,7 @@ def image_coverage(page):
         bbox = im.get("bbox")
         if not bbox:
             continue
+        bbox = fitz.Rect(bbox) * page.rotation_matrix  # page.rect와 같은 좌표로 바꾼다
         w = bbox[2] - bbox[0]
         h = bbox[3] - bbox[1]
         a = w * h
