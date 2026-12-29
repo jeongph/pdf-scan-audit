@@ -48,7 +48,7 @@ PDF 페이지 누락이나 회전 잘못된 거 있나 봐줘
 | 회전 의심 | 텍스트 줄 종횡비로 추정. 의심 페이지는 시각 검증 |
 | 이미지 커버리지 | 이미지가 페이지 경계 밖으로 잘리거나 큰 여백이 한쪽으로 쏠림 |
 | 페이지번호 연속성 | 헤더/푸터에서 추출한 페이지 번호가 건너뛴 구간 분석 |
-| OCR 오인식 vs 진짜 누락 | 누락된 번호의 개수로 자동 분류 후 의심 구간만 시각 재검증 |
+| OCR 오인식 vs 진짜 누락 | 번호 차이와 앞뒤 번호의 연속성으로 자동 분류 후 의심 구간만 시각 재검증 |
 
 ## 작동 방식
 
@@ -70,6 +70,14 @@ PDF 페이지 누락이나 회전 잘못된 거 있나 봐줘
 
 - Python 3.8+
 - [PyMuPDF](https://pymupdf.readthedocs.io/) (`pip install pymupdf`)
+
+Homebrew나 Linux 배포판의 Python에서 `externally-managed-environment` 오류가 나면 가상 환경에 설치하고, 그 셸에서 Claude Code를 실행합니다.
+
+```bash
+python3 -m venv ~/.venvs/pdf
+source ~/.venvs/pdf/bin/activate
+pip install pymupdf
+```
 
 ## 디렉토리 구조
 
